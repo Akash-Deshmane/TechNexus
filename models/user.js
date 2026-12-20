@@ -8,6 +8,14 @@ const userSchema = new Schema({
         type:String,
         required:true
     },
+    nickname:{
+        type:String,
+        trim:true,
+    },
+    gender:{
+        type:String,
+        enum:["Male","Female","Other"],
+    },
     email:{
         type:String,
         required:true,
@@ -29,6 +37,14 @@ const userSchema = new Schema({
         enum:["USER","ADMIN"],
         defualt:"USER",
     },
+    savedPosts:[{
+        type:Schema.Types.ObjectId,
+        ref:'post',
+    }],
+    repostedPosts:[{
+        type:Schema.Types.ObjectId,
+        ref:'post',
+    }],
     
 },
 {timestamps:true});

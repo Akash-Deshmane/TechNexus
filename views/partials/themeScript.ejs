@@ -1,23 +1,32 @@
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-    const themeToggle = document.getElementById("theme-toggle");
-    const currentTheme = localStorage.getItem("theme") || "light";
+        const themeToggle = document.getElementById("theme-toggle");
+        const navbars = document.querySelectorAll("nav.navbar");
+        const currentTheme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
 
-    // Apply stored theme
-    document.body.setAttribute("data-theme", currentTheme);
-    updateButtonText(currentTheme);
+        function applyTheme(theme) {
+            document.documentElement.setAttribute("data-bs-theme", theme);
+            document.body.setAttribute("data-theme", theme);
+            navbars.forEach(nav => nav.setAttribute("data-bs-theme", theme));
 
-    // Toggle theme on button click
-    themeToggle.addEventListener("click", () => {
-        let newTheme = document.body.getAttribute("data-theme") === "light" ? "dark" : "light";
-        document.body.setAttribute("data-theme", newTheme);
-        localStorage.setItem("theme", newTheme);
-        updateButtonText(newTheme);
+            if (themeToggle) {
+                themeToggle.textContent = theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+                themeToggle.classList.toggle("btn-light", theme === "dark");
+                themeToggle.classList.toggle("btn-dark", theme === "light");
+                themeToggle.classList.remove("btn-secondary");
+            }
+        }
+
+        // Apply stored theme immediately on load
+        applyTheme(currentTheme);
+
+        // Toggle theme on button click
+        if (themeToggle) {
+            themeToggle.addEventListener("click", () => {
+                const newTheme = document.body.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                localStorage.setItem("theme", newTheme);
+                applyTheme(newTheme);
+            });
+        }
     });
-
-    function updateButtonText(theme) {
-        themeToggle.textContent = theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
-    }
-});
-
 </script>

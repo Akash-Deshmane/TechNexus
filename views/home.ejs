@@ -4,43 +4,141 @@
     <%- include('./partials/head')%>
     <title>TechNexus</title>
 </head>
-<body style="font-family: 'Audiowide','sans serif';">
+<body>
     <%- include('./partials/nav')%>
 
-    <div style="display: flex; justify-content: left; align-items: center; margin-left: 20px; margin-top: 20px;">
-        <div style="width: 150px;">
-            <form action="/" method="GET" id="categoryForm">
-                <select class="form-select" aria-label="Default select example" 
-                        name="category" 
-                        style="font-family:Verdana;" 
-                        onchange="this.form.submit()">
-                    <option value="" <%= !selectedCategory ? 'selected' : '' %>>Category</option>
-                    <option value="reviews" <%= selectedCategory === 'reviews' ? 'selected' : '' %>>Reviews</option>
-                    <option value="news" <%= selectedCategory === 'news' ? 'selected' : '' %>>News</option>
-                    <option value="guides" <%= selectedCategory === 'guides' ? 'selected' : '' %>>Guides</option>
-                    <option value="other" <%= selectedCategory === 'other' ? 'selected' : '' %>>Other</option>
-                    <option value="all" <%= selectedCategory === 'all' ? 'selected' : '' %>>All</option>
-                </select>
-            </form>
+    <div class="container mt-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 border-bottom">
+            <h2 class="mb-0">
+                <a href="/" class="text-decoration-none text-reset">
+                    <i class="bi bi-house-door-fill me-2"></i>Home
+                </a>
+            </h2>
+            <div class="d-flex align-items-center gap-2">
+                <div style="width: 190px;">
+                    <form action="/" method="GET" id="categoryForm">
+                        <select class="form-select" aria-label="Filter by category" 
+                                name="category" 
+                                onchange="this.form.submit()">
+                            <option value="" <%= !selectedCategory ? 'selected' : '' %>>Category</option>
+                            <option value="all" <%= selectedCategory === 'all' ? 'selected' : '' %>>All</option>
+                            <option value="reviews" <%= selectedCategory === 'reviews' ? 'selected' : '' %>>Reviews</option>
+                            <option value="news" <%= selectedCategory === 'news' ? 'selected' : '' %>>News</option>
+                            <option value="guides" <%= selectedCategory === 'guides' ? 'selected' : '' %>>Guides</option>
+                            <option value="stories" <%= selectedCategory === 'stories' ? 'selected' : '' %>>Stories</option>
+                            <option value="ai" <%= selectedCategory === 'ai' ? 'selected' : '' %>>AI &amp; Tech</option>
+                            <option value="discovery" <%= selectedCategory === 'discovery' ? 'selected' : '' %>>Discovery</option>
+                            <option value="space" <%= selectedCategory === 'space' ? 'selected' : '' %>>Space</option>
+                            <option value="biology" <%= selectedCategory === 'biology' ? 'selected' : '' %>>Biology</option>
+                            <option value="chemistry" <%= selectedCategory === 'chemistry' ? 'selected' : '' %>>Chemistry</option>
+                            <option value="mathematics" <%= selectedCategory === 'mathematics' ? 'selected' : '' %>>Mathematics</option>
+                            <option value="geography" <%= selectedCategory === 'geography' ? 'selected' : '' %>>Geography</option>
+                            <option value="environment" <%= selectedCategory === 'environment' ? 'selected' : '' %>>Environment</option>
+                            <option value="weather" <%= selectedCategory === 'weather' ? 'selected' : '' %>>Weather</option>
+                            <option value="vehicles" <%= selectedCategory === 'vehicles' ? 'selected' : '' %>>Vehicles</option>
+                            <option value="languages" <%= selectedCategory === 'languages' ? 'selected' : '' %>>Languages</option>
+                            <option value="animals" <%= selectedCategory === 'animals' ? 'selected' : '' %>>Animals</option>
+                            <option value="trees" <%= selectedCategory === 'trees' ? 'selected' : '' %>>Trees</option>
+                        </select>
+                    </form>
+                </div>
+                <button type="button" id="reloadDashboardBtn" class="btn btn-outline-secondary" title="Reload Dashboard" aria-label="Reload Dashboard" onclick="const icon = this.querySelector('i'); icon.classList.add('spin-reload'); window.location.reload();">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
         </div>
     </div>
+    <style>
+        @keyframes spinReload {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spin-reload {
+            display: inline-block;
+            animation: spinReload 0.6s linear infinite;
+        }
+    </style>
     
 
     <div class="container mt-3">
-        <div class="row">
+        <% if (post.length === 0) { %>
+            <div class="alert alert-secondary text-center">
+                No posts found in this category yet.
+                <a href="/post/add-new" class="fw-bold">Create a post</a> to start the discussion!
+            </div>
+        <% } else { %>
+        <div class="row g-3">
             <% post.forEach(post => { %>
-                <div class="col-md-3 mb-3">
-                    <div class="card" style="width: 18rem;">
-                        <img src="<%=post.imageURL %>" class="card-img-top" width="400" height="170">
-                        <div class="card-body">
-                            <h5 class="card-title"><%=post.title %></h5>
-                            <h6 class="card-title" style="font-family: cursive;">Category: <%=post.category %></h6>
-                            <a style="font-family: 'Oxanium',sans-serif" href="/post/<%=post._id%>" class="btn btn-primary">Open</a>
+                <div class="col-md-6 col-lg-4 mb-2">
+                    <div class="card h-100">
+                        <% if (post.imageURL) { %>
+                            <img src="/<%= post.imageURL %>" class="card-img-top" alt="Post Cover" style="height: 180px; object-fit: cover;">
+                        <% } %>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title mb-1"><%= post.title %></h5>
+                            <div class="d-flex align-items-center gap-2 mb-2" style="font-size: 13px;">
+                                <img src="<%= post.createdBy && post.createdBy.profileImageURL ? post.createdBy.profileImageURL : '/images/default.png' %>" alt="Author" width="24" height="24" style="border-radius: 50%; object-fit: cover;">
+                                <span>
+                                    Posted by <strong><%= post.createdBy ? post.createdBy.fullName : 'Deleted User' %></strong>
+                                    <% if (post.createdBy && post.createdBy.nickname) { %>
+                                        <span class="text-muted">(@<%= post.createdBy.nickname %>)</span>
+                                    <% } %>
+                                </span>
+                            </div>
+                            <span class="badge bg-secondary align-self-start mb-2">
+                                <%= post.category %>
+                            </span>
+
+                            <!-- Discussion Preview Section -->
+                            <div class="border-top pt-2 mt-1 mb-3" style="font-size: 13px;">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <strong class="small">
+                                        <i class="bi bi-chat-left-text me-1"></i>Discussion (<%= post.commentCount || 0 %>)
+                                    </strong>
+                                    <a href="/post/<%= post._id %>#discussion" class="small text-decoration-none">
+                                        <%= locals.user ? 'Join' : 'View' %>
+                                    </a>
+                                </div>
+                                <% if (post.recentComments && post.recentComments.length > 0) { %>
+                                    <% post.recentComments.forEach(c => { %>
+                                        <div class="text-truncate mb-1">
+                                            <strong><%= c.createdBy ? c.createdBy.fullName : 'Deleted User' %>:</strong>
+                                            <span><%= c.content %></span>
+                                        </div>
+                                    <% }) %>
+                                <% } else { %>
+                                    <div class="text-muted small">No comments yet.</div>
+                                <% } %>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between mt-auto">
+                                <div class="d-flex align-items-center gap-1">
+                                    <a href="/post/<%= post._id %>" class="btn btn-primary btn-sm">Open</a>
+                                    <a href="/post/<%= post._id %>#discussion" class="btn btn-outline-primary btn-sm" title="View or Join Discussion">
+                                        <i class="bi bi-chat-dots me-1"></i><%= post.commentCount || 0 %>
+                                    </a>
+                                </div>
+                                <div class="d-flex align-items-center gap-1">
+                                    <% const isSaved = (locals.savedIds || []).includes(post._id.toString()); %>
+                                    <% const isReposted = (locals.repostedIds || []).includes(post._id.toString()); %>
+                                    <form action="/post/save/<%= post._id %>" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-sm <%= isSaved ? 'btn-warning' : 'btn-outline-secondary' %>" title="<%= isSaved ? 'Unsave Post' : 'Save Post' %>">
+                                            <i class="bi <%= isSaved ? 'bi-bookmark-fill' : 'bi-bookmark' %>"></i>
+                                        </button>
+                                    </form>
+                                    <form action="/post/repost/<%= post._id %>" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-sm <%= isReposted ? 'btn-success' : 'btn-outline-secondary' %>" title="<%= isReposted ? 'Remove Repost' : 'Repost' %>">
+                                            <i class="bi bi-repeat"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             <% }) %>
         </div>
+        <% } %>
     </div>
 
     <%- include('./partials/trending')%>

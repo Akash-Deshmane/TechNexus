@@ -11,6 +11,7 @@
         <h1 class="text-center mb-4 text-warning fw-bold text-shadow">Dive Into Some Tech Goodness</h1>
         
         <form action="/user/signin" method="POST">
+            <input type="hidden" name="redirect" value="<%= locals.redirect || '/' %>">
             <div class="mb-3">
                 <label for="exampleInputEmail1" class="form-label">Email Address</label>
                 <input type="email" class="form-control" id="exampleInputEmail1" name="email" required>
@@ -26,6 +27,19 @@
 
             <button type="submit" class="btn btn-warning w-100 fw-bold">Sign In</button>
         </form>
+
+        <p class="text-center mt-3 mb-0" style="font-size: 14px;">
+            New here?
+            <a class="text-warning fw-bold" href="/user/signup?redirect=<%= encodeURIComponent(locals.redirect || '/') %>">Create an account</a>
+        </p>
+
+        <% if (locals.message){%>
+            <div class="container mt-4">
+              <div class="alert alert-warning" role="alert" style="text-align: center;">
+                <%=locals.message%>
+              </div>
+            </div>        
+          <% } %>
 
         <% if (locals.error){%>
             <div class="container mt-4">

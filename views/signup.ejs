@@ -2,16 +2,11 @@
 <html lang="en">
 <head>
     <%- include('./partials/head')%>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Stick+No+Bills:wght@200..800&display=swap" rel="stylesheet">
     
     <title>SignUp</title>
 
     <style>
       body {
-        font-family: 'Audiowide', 'sans-serif';
         background-image: url('/images/bg_signup.jpg');
         background-size: cover;
         background-attachment: fixed;
@@ -22,39 +17,59 @@
     <%- include('./partials/nav2')%>
     <h1 style="text-align: center; color: azure; text-decoration: underline; margin-top: 20px; font-size: 28px;">Sign Up</h1>
     
-    <div class="d-flex justify-content-center align-items-center mb-5 mt-3">
+    <div class="d-flex justify-content-center align-items-center mb-4 mt-2">
       <div class="container p-3 border border-3 rounded-3 bg-dark text-light shadow-lg" style="max-width: 400px;">
-          <h2 class="text-center mb-3 text-warning fw-bold text-shadow" style="font-size: 20px;">Dive Into Some Tech Goodness</h2>
+          <h2 class="text-center mb-2 text-warning fw-bold text-shadow" style="font-size: 20px;">Dive Into Some Tech Goodness</h2>
           
-          <form action="/user/signup" method="POST" enctype="multipart/form-data">
+          <% if (locals.error) { %>
+            <div class="alert alert-danger py-2 text-center" role="alert">
+              <%= locals.error %>
+            </div>
+          <% } %>
+
+          <form action="/user/signup" method="POST">
+            <input type="hidden" name="redirect" value="<%= locals.redirect || '/' %>">
+
+            <div class="mb-2">
+              <label for="name" class="form-label mb-1">Full Name</label>
+              <input type="text" class="form-control" id="name" name="fullName" required>
+            </div>
+
+            <div class="mb-2">
+              <label for="nickname" class="form-label mb-1">Nickname</label>
+              <input type="text" class="form-control" id="nickname" name="nickname" placeholder="Shown on your profile" required>
+            </div>
+
+            <div class="mb-2">
+              <label for="gender" class="form-label mb-1">Gender</label>
+              <select class="form-select" id="gender" name="gender" required>
+                <option value="" selected disabled>Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="mb-2">
+              <label for="exampleInputEmail1" class="form-label mb-1">Email Address</label>
+              <input type="email" class="form-control" id="exampleInputEmail1" name="email" required>
+              <div id="emailHelp" class="form-text text-secondary">
+                We respect your privacy. Your data is safe with us.
+              </div>
+            </div>
 
             <div class="mb-3">
-              <label for="exampleInputPassword1" class="form-label">Full Name</label>
-              <input type="text" class="form-control" id="name" name="fullName" required>
-          </div>
-              <div class="mb-3">
-                  <label for="exampleInputEmail1" class="form-label">Email Address</label>
-                  <input type="email" class="form-control" id="exampleInputEmail1" name="email" required>
-                  <div id="emailHelp" class="form-text text-secondary">
-                      We respect your privacy. Your data is safe with us.
-                  </div>
-              </div>
-  
-              <div class="mb-3">
-                  <label for="exampleInputPassword1" class="form-label">Password</label>
-                  <input type="password" class="form-control" id="exampleInputPassword1" name="password" required>
-              </div>
-
-              <div class="mb-3" style="display: flex; flex-direction: column; align-items: center;">
-                <label for="ProfileImageURL" class="form-label">Profile Image</label>
-                <input type="file" 
-                class="form-control" 
-                id="ProfileImageURL" name="ProfileImageURL" 
-                aria-describedby="ProfileImageURL">
+              <label for="exampleInputPassword1" class="form-label mb-1">Password</label>
+              <input type="password" class="form-control" id="exampleInputPassword1" name="password" required>
             </div>
-  
-              <button type="submit" class="btn btn-warning w-100 fw-bold">Create Account</button>
+
+            <button type="submit" class="btn btn-warning w-100 fw-bold">Create Account</button>
           </form>
+
+          <p class="text-center mt-2 mb-0" style="font-size: 14px;">
+            Already have an account?
+            <a class="text-warning fw-bold" href="/user/signin?redirect=<%= encodeURIComponent(locals.redirect || '/') %>">Sign In</a>
+          </p>
       </div>
   </div>
     

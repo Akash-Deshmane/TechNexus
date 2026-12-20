@@ -8,8 +8,8 @@
     white-space: pre-wrap; 
     word-wrap: break-word; 
     background-color: rgb(69, 63, 56);
-    font-size: 25px;
-    font-family: 'Electrolize',sans-serif;  
+    font-size: 18px;
+    line-height: 1.6;
         }
     </style>
 </head>
@@ -55,14 +55,36 @@
         
         <pre class="p-3 rounded" ><%= post.body %></pre>
         
-        <div class="d-flex align-items-center mt-3">
-            <img src="<%= post.createdBy.profileImageURL %>" alt="image" width="50px" class="me-2" />
-            <strong><%= post.createdBy.fullName %></strong>
-            <div style="display: flex; flex-direction: column; margin: 10px; margin-top: 20px; margin-left: 40px; font-family: 'Courier New', Courier, monospace;">
-                <strong>Created At: <%= new Date(post.createdAt).toLocaleString() %></strong>
-                <strong>Updated At: <%= new Date(post.updatedAt).toLocaleString() %></strong>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+            <div class="d-flex align-items-center">
+                <img src="<%= post.createdBy ? post.createdBy.profileImageURL : '/images/default.png' %>" alt="image" width="50" height="50" class="me-2" style="border-radius: 50%; object-fit: cover;" />
+                <div>
+                    <div>
+                        <strong><%= post.createdBy ? post.createdBy.fullName : 'Deleted User' %></strong>
+                        <% if (post.createdBy && post.createdBy.nickname) { %>
+                            <span class="text-muted">(@<%= post.createdBy.nickname %>)</span>
+                        <% } %>
+                    </div>
+                    <div style="font-size: 13px;" class="text-muted">
+                        <span>Posted: <%= new Date(post.createdAt).toLocaleString() %></span>
+                        <span class="ms-2">Updated: <%= new Date(post.updatedAt).toLocaleString() %></span>
+                    </div>
+                </div>
             </div>
-            
+            <div class="d-flex align-items-center gap-2">
+                <% const isSaved = (locals.savedIds || []).includes(post._id.toString()); %>
+                <% const isReposted = (locals.repostedIds || []).includes(post._id.toString()); %>
+                <form action="/post/save/<%= post._id %>" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-sm <%= isSaved ? 'btn-warning' : 'btn-outline-secondary' %>" title="<%= isSaved ? 'Unsave Post' : 'Save Post' %>">
+                        <i class="bi <%= isSaved ? 'bi-bookmark-fill' : 'bi-bookmark' %> me-1"></i><%= isSaved ? 'Saved' : 'Save' %>
+                    </button>
+                </form>
+                <form action="/post/repost/<%= post._id %>" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-sm <%= isReposted ? 'btn-success' : 'btn-outline-secondary' %>" title="<%= isReposted ? 'Remove Repost' : 'Repost' %>">
+                        <i class="bi bi-repeat me-1"></i><%= isReposted ? 'Reposted' : 'Repost' %>
+                    </button>
+                </form>
+            </div>
         </div>
 
         <div >
@@ -76,54 +98,144 @@
 
     </div>
     
-    <div class="container mt-4" >
-        <h2>Threads</h2>
+    <div class="container mt-4 mb-5" id="discussion">
+        <h2><i class="bi bi-chat-left-text me-2"></i>Discussion &amp; Comments (<%= typeof totalComments !== 'undefined' ? totalComments : threads.length %>)</h2>
       
+        <% if (locals.user) { %>
         <form action="/post/comment/<%= post._id %>" method="post">
           <input type="hidden" name="parentThreadId" value="">
-          <textarea class="form-control" placeholder="Enter your thoughts" name="content" required></textarea>
-          <button type="submit" class="btn btn-primary mt-2">Add</button>
+          <textarea class="form-control" placeholder="Share your thoughts on this post..." name="content" required></textarea>
+          <button type="submit" class="btn btn-primary mt-2"><i class="bi bi-send me-1"></i>Post Comment</button>
         </form>
+        <% } else { %>
+          <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span>Everyone can read the post and discussion below. To add your thoughts or reply, please sign in or register first.</span>
+            <div>
+              <a class="btn btn-sm btn-primary me-1" href="/user/signin?redirect=/post/<%= post._id %>&message=Please%20sign%20in%20to%20join%20the%20discussion.">Sign In</a>
+              <a class="btn btn-sm btn-warning fw-bold" href="/user/signup?redirect=/post/<%= post._id %>">Register</a>
+            </div>
+          </div>
+        <% } %>
       
-        <div class="mt-3" style="background-color: rgb(93, 113, 212); border-radius: 20px;" >
-          <% threads.forEach(thread => { %>
-            <div class="mt-3 p-3 border rounded">
-              <div class="d-flex align-items-start">
-                <img src="<%= thread.createdBy.profileImageURL %>" alt="image" width="50px" class="me-2" />
-                <div>
-                  <strong><%= thread.createdBy.fullName %></strong>
-                  <pre class="mb-0"><%= thread.content %></pre>
-                </div>
-              </div>
-              
-              <form action="/post/comment/<%= post._id %>" method="post" class="ms-4 mt-2">
-                <input type="hidden" name="parentThreadId" value="<%= thread._id %>">
-                <textarea class="form-control" placeholder="Reply to this comment" name="content" required></textarea>
-                <button type="submit" class="btn btn-secondary mt-2">Reply</button>
-              </form>
-      
-              <% if (thread.replies && thread.replies.length > 0) { %>
-                <div class="ms-5 mt-3">
-                  <% thread.replies.forEach(reply => { %>
-                    <div class="p-2 border-start border-3 mb-2">
-                      <div class="d-flex align-items-start">
-                        <img src="<%= reply.createdBy.profileImageURL %>" alt="image" width="40px" class="me-2" />
-                        <div>
-                          <strong><%= reply.createdBy.fullName %></strong>
-                          <p class="mb-1"><%= reply.content %></p>
-                        </div>
+        <div class="mt-3 p-3 threads-box" style="border-radius: 15px;">
+          <% if (threads.length === 0) { %>
+            <p class="text-muted mb-0 text-center">No comments yet. Be the first to share your thoughts!</p>
+          <% } else { %>
+            <% threads.forEach(thread => { %>
+              <% const isThreadOwner = locals.user && thread.createdBy && thread.createdBy._id.toString() === locals.user._id.toString(); %>
+              <div class="mb-3 p-3 border rounded">
+                <div class="d-flex align-items-start">
+                  <img src="<%= thread.createdBy ? thread.createdBy.profileImageURL : '/images/default.png' %>" alt="image" width="44" height="44" class="me-2" style="border-radius: 50%; object-fit: cover;" />
+                  <div class="flex-grow-1">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <div>
+                        <strong><%= thread.createdBy ? thread.createdBy.fullName : 'Deleted User' %></strong>
+                        <% if (thread.createdBy && thread.createdBy.nickname) { %>
+                          <small class="text-muted">(@<%= thread.createdBy.nickname %>)</small>
+                        <% } %>
+                      </div>
+                      <div class="d-flex align-items-center gap-2">
+                        <small class="text-muted">
+                          <%= new Date(thread.createdAt).toLocaleString() %>
+                        </small>
+                        <% if (isThreadOwner) { %>
+                          <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1" title="Edit Comment" onclick="toggleCommentEdit('edit-comment-<%= thread._id %>')">
+                            <i class="bi bi-pencil-square"></i>
+                          </button>
+                          <form action="/post/comment/delete/<%= thread._id %>" method="POST" class="d-inline" onsubmit="return confirm('Delete this comment and its replies?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Delete Comment">
+                              <i class="bi bi-trash"></i>
+                            </button>
+                          </form>
+                        <% } %>
                       </div>
                     </div>
-                  <% }) %>
+                    <pre class="mb-0 mt-1 p-2 rounded"><%= thread.content %></pre>
+                    <% if (isThreadOwner) { %>
+                      <form id="edit-comment-<%= thread._id %>" action="/post/comment/edit/<%= thread._id %>" method="POST" class="mt-2 d-none">
+                        <textarea class="form-control mb-1" name="content" required><%= thread.content %></textarea>
+                        <button type="submit" class="btn btn-sm btn-success" title="Save Changes"><i class="bi bi-check-lg me-1"></i>Save</button>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleCommentEdit('edit-comment-<%= thread._id %>')"><i class="bi bi-x-lg me-1"></i>Cancel</button>
+                      </form>
+                    <% } %>
+                  </div>
                 </div>
-              <% } %>
-            </div>
-          <% }) %>
+                
+                <% if (locals.user) { %>
+                <form action="/post/comment/<%= post._id %>" method="post" class="ms-4 mt-2">
+                  <input type="hidden" name="parentThreadId" value="<%= thread._id %>">
+                  <textarea class="form-control" placeholder="Reply to this comment..." name="content" required></textarea>
+                  <button type="submit" class="btn btn-secondary btn-sm mt-2"><i class="bi bi-reply me-1"></i>Reply</button>
+                </form>
+                <% } else { %>
+                  <div class="ms-4 mt-2" style="font-size: 14px;">
+                    <a href="/user/signin?redirect=/post/<%= post._id %>&message=Please%20sign%20in%20to%20reply.">Sign in</a>
+                    or
+                    <a href="/user/signup?redirect=/post/<%= post._id %>">Register</a>
+                    to reply to this comment.
+                  </div>
+                <% } %>
+        
+                <% if (thread.replies && thread.replies.length > 0) { %>
+                  <div class="ms-5 mt-3">
+                    <% thread.replies.forEach(reply => { %>
+                      <% const isReplyOwner = locals.user && reply.createdBy && reply.createdBy._id.toString() === locals.user._id.toString(); %>
+                      <div class="p-2 border-start border-3 mb-2">
+                        <div class="d-flex align-items-start">
+                          <img src="<%= reply.createdBy ? reply.createdBy.profileImageURL : '/images/default.png' %>" alt="image" width="36" height="36" class="me-2" style="border-radius: 50%; object-fit: cover;" />
+                          <div class="flex-grow-1">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                              <div>
+                                <strong><%= reply.createdBy ? reply.createdBy.fullName : 'Deleted User' %></strong>
+                                <% if (reply.createdBy && reply.createdBy.nickname) { %>
+                                  <small class="text-muted">(@<%= reply.createdBy.nickname %>)</small>
+                                <% } %>
+                              </div>
+                              <div class="d-flex align-items-center gap-2">
+                                <small class="text-muted">
+                                  <%= new Date(reply.createdAt).toLocaleString() %>
+                                </small>
+                                <% if (isReplyOwner) { %>
+                                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1" title="Edit Reply" onclick="toggleCommentEdit('edit-comment-<%= reply._id %>')">
+                                    <i class="bi bi-pencil-square"></i>
+                                  </button>
+                                  <form action="/post/comment/delete/<%= reply._id %>" method="POST" class="d-inline" onsubmit="return confirm('Delete this reply?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Delete Reply">
+                                      <i class="bi bi-trash"></i>
+                                    </button>
+                                  </form>
+                                <% } %>
+                              </div>
+                            </div>
+                            <p class="mb-1 mt-1"><%= reply.content %></p>
+                            <% if (isReplyOwner) { %>
+                              <form id="edit-comment-<%= reply._id %>" action="/post/comment/edit/<%= reply._id %>" method="POST" class="mt-1 d-none">
+                                <textarea class="form-control mb-1" name="content" required><%= reply.content %></textarea>
+                                <button type="submit" class="btn btn-sm btn-success" title="Save Changes"><i class="bi bi-check-lg me-1"></i>Save</button>
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="toggleCommentEdit('edit-comment-<%= reply._id %>')"><i class="bi bi-x-lg me-1"></i>Cancel</button>
+                              </form>
+                            <% } %>
+                          </div>
+                        </div>
+                      </div>
+                    <% }) %>
+                  </div>
+                <% } %>
+              </div>
+            <% }) %>
+          <% } %>
         </div>
       </div>
       
     <%- include('./partials/scripts') %>
     <%- include('./partials/themeScript') %>
-    <script></script>
+    <script>
+      function toggleCommentEdit(formId) {
+        const el = document.getElementById(formId);
+        if (el) {
+          el.classList.toggle('d-none');
+        }
+      }
+    </script>
 </body>
 </html>

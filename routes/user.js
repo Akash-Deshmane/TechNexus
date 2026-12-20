@@ -32,49 +32,101 @@ const upload = multer({ storage: storage });
 
 const router = Router();
 
-router.get('/signin',(req,res)=>{
+function getSafeRedirect(url) {
+    if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) {
+        return url;
+    }
+    return '/';
+}
+
+const cookieOptions = {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: Boolean(process.env.VERCEL),
+};
+
+router.get('/signin', (req, res) => {
+    if (req.user) {
+        return res.redirect(getSafeRedirect(req.query.redirect));
+    }
     return res.render("signin", 
       { 
-        currentUrl: req.originalUrl 
+        currentUrl: req.originalUrl,
+        redirect: getSafeRedirect(req.query.redirect),
+        message: req.query.message || null,
+        user: null,
+        name: null,
       });
 });
 
-router.get('/signup',(req,res)=>{
+router.get('/signup', (req, res) => {
+    const safeRedirect = getSafeRedirect(req.query.redirect);
+    if (req.user) {
+        return res.redirect(safeRedirect);
+    }
     return res.render("signup", 
       {
-         currentUrl: req.originalUrl 
+         currentUrl: req.originalUrl,
+         redirect: safeRedirect,
+         user: null,
+         name: null,
       });
 });
 
 router.post('/signin',async (req,res)=>{
-    const {email,password} = req.body;
+    const {email,password,redirect} = req.body;
+    const safeRedirect = getSafeRedirect(redirect);
     try {
         const token = await User.matchPass_genToken(email,password);
-        return res.cookie('token',token).redirect("/");
+        return res.cookie('token',token,cookieOptions).redirect(safeRedirect);
         
     } catch (error) {
         return res.render("signin",{
             currentUrl: req.originalUrl,
+            redirect: safeRedirect,
+            user: null,
+            name: null,
             error:"Incorrect Email or password",}); 
     }
 } );
 
 
-router.post('/signup', upload.single("ProfileImageURL"), async (req,res)=>{
-    const {fullName,email,password} = req.body;
-    let profileImageURL = '/images/default.png'; // default image
-    if (req.file) {
-        profileImageURL = `/profilePics/${req.file.filename}`;
+router.post('/signup', async (req,res)=>{
+    const {fullName, nickname, gender, email, password, redirect} = req.body;
+    const safeRedirect = getSafeRedirect(redirect);
+    const allowedGenders = ['Male', 'Female', 'Other'];
+    const profileImageURL = '/images/default.png';
+
+    if (!fullName || !nickname || !gender || !allowedGenders.includes(gender) || !email || !password) {
+        return res.status(400).render("signup", {
+            currentUrl: req.originalUrl,
+            redirect: safeRedirect,
+            user: null,
+            name: null,
+            error: "Please fill in all required fields, including nickname and gender.",
+        });
     }
-    
-    await User.create({
-        profileImageURL,
-        fullName,
-        email,
-        password, 
-    });
-    const token = await User.matchPass_genToken(email,password);
-    return res.cookie('token',token).redirect("/");
+
+    try {
+        await User.create({
+            profileImageURL,
+            fullName: fullName.trim(),
+            nickname: nickname.trim(),
+            gender,
+            email,
+            password, 
+        });
+        const token = await User.matchPass_genToken(email,password);
+        return res.cookie('token',token,cookieOptions).redirect(safeRedirect);
+    } catch (error) {
+        return res.status(400).render("signup", {
+            currentUrl: req.originalUrl,
+            redirect: safeRedirect,
+            user: null,
+            name: null,
+            error: error.code === 11000 ? "An account with this email already exists." : "Unable to create account. Please try again.",
+        });
+    }
 });
 
 router.get("/", async (req, res) => {
@@ -86,7 +138,7 @@ router.get("/", async (req, res) => {
     return res.render("/", { user });
   });
 router.get("/logout",(req,res)=>{
-    res.clearCookie("token").redirect("/user/signin");
+    res.clearCookie("token", cookieOptions).redirect("/user/signin");
 })
 
 

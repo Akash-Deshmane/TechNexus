@@ -28,28 +28,27 @@
               </div>
         </div>
 
-        <div>
-            <label style="font-size: 20px;">Category</label>
-
-            <div class="mb-3" style="display: flex;  justify-content: center;">
-                <div style="margin: 5px;">
-                    <input type="radio" id="tips" name="category" value="reviews" checked>
-                <label for="tips">Reviews</label>
-                </div>
-                <div style="margin: 5px;">
-                    <input type="radio" id="news" name="category" value="news">
-                <label for="news">News</label>
-
-                </div>
-                <div style="margin: 5px;">
-                    <input type="radio" id="guides" name="category" value="guides">
-                <label for="guides">Guides</label> 
-                </div>
-                <div style="margin: 5px;">
-                    <input type="radio" id="other" name="category" value="other">
-                <label for="other">Other</label> 
-                </div>                
-            </div>
+        <div class="mb-3">
+            <label for="category" class="form-label" style="font-size: 20px;">Category</label>
+            <select class="form-select" id="category" name="category" required>
+                <option value="reviews" selected>Reviews</option>
+                <option value="news">News</option>
+                <option value="guides">Guides</option>
+                <option value="stories">Stories</option>
+                <option value="ai">AI &amp; Tech</option>
+                <option value="discovery">Discovery</option>
+                <option value="space">Space</option>
+                <option value="biology">Biology</option>
+                <option value="chemistry">Chemistry</option>
+                <option value="mathematics">Mathematics</option>
+                <option value="geography">Geography</option>
+                <option value="environment">Environment</option>
+                <option value="weather">Weather</option>
+                <option value="vehicles">Vehicles</option>
+                <option value="languages">Languages</option>
+                <option value="animals">Animals</option>
+                <option value="trees">Trees</option>
+            </select>
         </div>
         
         <div class="mb-3" style="display: flex; justify-content: center;">
