@@ -28,23 +28,28 @@ if (process.env.VERCEL) {
 
 app.use(methodOverride("_method"));
 
-// MongoDB connection
-let isConnecting = false;
+// MongoDB connection (cached promise prevents serverless cold-start race conditions)
+let connectionPromise = null;
 async function ensureDbConnected() {
-    if (mongoose.connection.readyState === 1 || isConnecting || !process.env.dbPass) {
+    if (mongoose.connection.readyState === 1 || !process.env.dbPass) {
         return;
     }
-    isConnecting = true;
-    try {
-        await mongoose.connect(process.env.dbPass, {
-            serverSelectionTimeoutMS: 5000,
-        });
-        console.log("DB connected");
-    } catch (err) {
-        console.error("DB connection error:", err.message);
-    } finally {
-        isConnecting = false;
+    if (!connectionPromise) {
+        connectionPromise = mongoose
+            .connect(process.env.dbPass, {
+                serverSelectionTimeoutMS: 5000,
+            })
+            .then(() => {
+                console.log("DB connected");
+            })
+            .catch(err => {
+                console.error("DB connection error:", err.message);
+            })
+            .finally(() => {
+                connectionPromise = null;
+            });
     }
+    await connectionPromise;
 }
 
 // Initial connection attempt

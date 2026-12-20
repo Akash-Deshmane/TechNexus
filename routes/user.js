@@ -1,4 +1,5 @@
 const {Router} = require("express");
+const mongoose = require('mongoose');
 const multer = require('multer');
 const User = require('../models/user');
 const Post = require('../models/post');
@@ -76,12 +77,25 @@ router.get('/signup', (req, res) => {
 router.post('/signin',async (req,res)=>{
     const {email,password,redirect} = req.body;
     const safeRedirect = getSafeRedirect(redirect);
+
+    if (mongoose.connection.readyState !== 1) {
+        return res.status(503).render("signin", {
+            currentUrl: req.originalUrl,
+            redirect: safeRedirect,
+            user: null,
+            name: null,
+            error: "Database is not connected. Please try again once the database is configured.",
+        });
+    }
+
     try {
-        const token = await User.matchPass_genToken(email,password);
+        const cleanEmail = typeof email === 'string' ? email.trim() : '';
+        const token = await User.matchPass_genToken(cleanEmail, password);
         return res.cookie('token',token,cookieOptions).redirect(safeRedirect);
         
     } catch (error) {
-        return res.render("signin",{
+        console.error("Signin error:", error.message);
+        return res.status(401).render("signin",{
             currentUrl: req.originalUrl,
             redirect: safeRedirect,
             user: null,
@@ -97,6 +111,16 @@ router.post('/signup', async (req,res)=>{
     const allowedGenders = ['Male', 'Female', 'Other'];
     const profileImageURL = '/images/default.png';
 
+    if (mongoose.connection.readyState !== 1) {
+        return res.status(503).render("signup", {
+            currentUrl: req.originalUrl,
+            redirect: safeRedirect,
+            user: null,
+            name: null,
+            error: "Database is not connected. Please try again once the database is configured.",
+        });
+    }
+
     if (!fullName || !nickname || !gender || !allowedGenders.includes(gender) || !email || !password) {
         return res.status(400).render("signup", {
             currentUrl: req.originalUrl,
@@ -108,17 +132,19 @@ router.post('/signup', async (req,res)=>{
     }
 
     try {
+        const cleanEmail = email.trim();
         await User.create({
             profileImageURL,
             fullName: fullName.trim(),
             nickname: nickname.trim(),
             gender,
-            email,
+            email: cleanEmail,
             password, 
         });
-        const token = await User.matchPass_genToken(email,password);
+        const token = await User.matchPass_genToken(cleanEmail, password);
         return res.cookie('token',token,cookieOptions).redirect(safeRedirect);
     } catch (error) {
+        console.error("Signup error:", error.message);
         return res.status(400).render("signup", {
             currentUrl: req.originalUrl,
             redirect: safeRedirect,

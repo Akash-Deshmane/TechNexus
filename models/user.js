@@ -1,6 +1,5 @@
 const{Schema,model} = require('mongoose');
-const{createHmac, randomBytes, hash} = require('crypto');
-const { error } = require('console');
+const{createHmac, randomBytes} = require('crypto');
 const { createToken } = require('../services/authentication');
 
 const userSchema = new Schema({
@@ -35,7 +34,7 @@ const userSchema = new Schema({
     role:{
         type:String,
         enum:["USER","ADMIN"],
-        defualt:"USER",
+        default:"USER",
     },
     savedPosts:[{
         type:Schema.Types.ObjectId,
@@ -52,7 +51,7 @@ const userSchema = new Schema({
 userSchema.pre("save", function (next){
     const user = this;
 
-    if(!user.isModified('password')) return;
+    if(!user.isModified('password')) return next();
 
     const salt = randomBytes(16).toString();
     const hashedPassword = createHmac('sha256',salt)
@@ -67,7 +66,7 @@ userSchema.pre("save", function (next){
 
 userSchema.static("matchPass_genToken", async function (email,password){
     const user= await this.findOne({email});
-    if(!user) throw new error('No user found');
+    if(!user) throw new Error('No user found');
 
     const salt = user.salt;
     const hashedPassword = user.password;
