@@ -7,6 +7,7 @@ const cookieParser = require("cookie-parser");
 const multer = require("multer"); 
 const userRoute = require('./routes/user');
 const postRoute = require("./routes/post");
+const apiRoute = require("./routes/api");
 const { checkForAuthenticationCookie, requireAuth } = require("./middleware/authentication");
 const Post = require("./models/post");
 const User = require("./models/user");
@@ -64,9 +65,25 @@ app.use(async (req, res, next) => {
 app.set('view engine', 'ejs');
 app.set("views", path.join(__dirname, "views"));
 
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(checkForAuthenticationCookie("token"));
+
+app.use("/api", apiRoute);
+
+// Serve built React (Vite) frontend when dist/ exists
+const distDir = path.join(__dirname, "dist");
+const hasReactBuild = fs.existsSync(path.join(distDir, "index.html"));
+if (hasReactBuild) {
+    app.use(express.static(distDir));
+    app.get("/", (req, res) => res.sendFile(path.join(distDir, "index.html")));
+    app.get("/signin", (req, res) => res.sendFile(path.join(distDir, "index.html")));
+    app.get("/signup", (req, res) => res.sendFile(path.join(distDir, "index.html")));
+    app.get("/profile", (req, res) => res.sendFile(path.join(distDir, "index.html")));
+    app.get("/add-post", (req, res) => res.sendFile(path.join(distDir, "index.html")));
+    app.get("/post/*", (req, res) => res.sendFile(path.join(distDir, "index.html")));
+}
 
 app.get("/", async (req, res) => {
     const selectedCategory = req.query.category;
@@ -344,6 +361,20 @@ app.get('/profile/editProfile', requireAuth, async (req,res)=>{
 
 app.use("/user",userRoute);
 app.use("/post",postRoute);
+
+if (hasReactBuild) {
+    app.get("*", (req, res, next) => {
+        if (
+            req.path.startsWith("/api/") ||
+            req.path.startsWith("/uploads/") ||
+            req.path.startsWith("/profilePics/") ||
+            req.path.startsWith("/images/")
+        ) {
+            return next();
+        }
+        return res.sendFile(path.join(distDir, "index.html"));
+    });
+}
 
 
 if (require.main === module) {

@@ -23,14 +23,15 @@ function requireAuth(req, res, next) {
     return next();
   }
 
-  const returnTo = req.method === "GET" ? req.originalUrl : "/";
+  const isApiRequest = req.originalUrl.startsWith("/api/");
   const acceptsHtml =
     req.headers.accept && req.headers.accept.includes("text/html");
 
-  if (!acceptsHtml && req.method !== "GET") {
+  if (isApiRequest || (!acceptsHtml && req.method !== "GET")) {
     return res.status(401).json({ error: "Authentication required" });
   }
 
+  const returnTo = req.method === "GET" ? req.originalUrl : "/";
   const params = new URLSearchParams({
     message: "Please sign in to continue.",
     redirect: returnTo,

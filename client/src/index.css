@@ -1,0 +1,193 @@
+/* Global Modern Social-Media Typography (Instagram / X style) */
+:root {
+  --app-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+pre,
+.btn,
+.navbar,
+.card {
+  font-family: var(--app-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6, .navbar-brand {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+body,
+.card,
+.navbar,
+.form-control,
+.form-select,
+.surface-box,
+.latest-posts-box {
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+
+/* Light (White) Theme */
+body[data-theme='light'] {
+  background-color: #ffffff;
+  color: #111827;
+}
+
+body[data-theme='light'] .navbar {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+body[data-theme='light'] .card {
+  background-color: #ffffff;
+  color: #111827;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.05);
+}
+
+body[data-theme='light'] .surface-box,
+body[data-theme='light'] .latest-posts-box,
+body[data-theme='light'] .summary-box,
+body[data-theme='light'] .threads-box {
+  background-color: #f8f9fa;
+  color: #111827;
+  border: 1px solid #e5e7eb;
+}
+
+body[data-theme='light'] .post-body-pre,
+body[data-theme='light'] .comment-pre {
+  background-color: #f3f4f6;
+  color: #111827;
+  border: 1px solid #e5e7eb;
+}
+
+body[data-theme='light'] .form-control,
+body[data-theme='light'] .form-select {
+  background-color: #ffffff;
+  color: #111827;
+  border-color: #d1d5db;
+}
+
+/* Dark Theme */
+body[data-theme='dark'] {
+  background-color: #121212;
+  color: #f1f5f9;
+}
+
+body[data-theme='dark'] .navbar {
+  background-color: #1a1a1a !important;
+  border-bottom: 1px solid #2d2d2d;
+}
+
+body[data-theme='dark'] .card {
+  background-color: #1e1e1e;
+  color: #f1f5f9;
+  border: 1px solid #2e2e2e;
+}
+
+body[data-theme='dark'] .surface-box,
+body[data-theme='dark'] .latest-posts-box,
+body[data-theme='dark'] .summary-box,
+body[data-theme='dark'] .threads-box {
+  background-color: #1e1e1e;
+  color: #f1f5f9;
+  border: 1px solid #2e2e2e;
+}
+
+body[data-theme='dark'] .post-body-pre,
+body[data-theme='dark'] .comment-pre {
+  background-color: #242424;
+  color: #f1f5f9;
+  border: 1px solid #333333;
+}
+
+body[data-theme='dark'] .form-control,
+body[data-theme='dark'] .form-select {
+  background-color: #1e1e1e;
+  color: #f1f5f9;
+  border-color: #3a3a3a;
+}
+
+body[data-theme='dark'] .form-control::placeholder {
+  color: #9ca3af;
+}
+
+/* Shared Layout & Components */
+.post-body-pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: 16px;
+  line-height: 1.65;
+  padding: 18px;
+  border-radius: 12px;
+}
+
+.comment-pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.profile-avatar {
+  width: 140px;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid #6366f1;
+}
+
+.post-cover-img {
+  height: 185px;
+  object-fit: cover;
+}
+
+.auth-bg {
+  min-height: calc(100vh - 57px);
+  background-image: linear-gradient(rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.7)),
+    url('/images/bg_signup.jpg');
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: rgba(18, 22, 32, 0.94);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+}
+
+.auth-card .form-control,
+.auth-card .form-select {
+  background-color: #1f2937 !important;
+  color: #f8fafc !important;
+  border-color: #374151 !important;
+}
+
+.auth-card .form-control::placeholder {
+  color: #9ca3af;
+}
+
+@keyframes spinReload {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin-reload {
+  display: inline-block;
+  animation: spinReload 0.65s linear infinite;
+}
