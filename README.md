@@ -1,6 +1,6 @@
 # TechNexus
 
-**TechNexus** is a full-stack publishing and community discussion platform built with Node.js, Express, MongoDB, and EJS. Anyone can browse posts and read discussions publicly, while signing up or signing in unlocks posting, commenting, replying, saving, reposting, and full profile management.
+**TechNexus** is a full-stack publishing and community discussion platform built with **React.js (Vite)**, **Node.js**, **Express.js**, and **MongoDB Atlas**. Anyone can browse posts and read discussions publicly, while signing up or signing in unlocks posting, commenting, replying, saving, reposting, and full profile management.
 
 - **Live App:** https://tech-nexus-rho.vercel.app
 - **Repository:** https://github.com/Akash-Deshmane/TechNexus
@@ -15,13 +15,14 @@ TechNexus provides a clean, social-media-style space where users can share artic
 
 ## Architecture
 
-The application follows the **Model-View-Controller (MVC)** architectural pattern and is configured to run both locally and on **Vercel Serverless Functions**:
+TechNexus uses a decoupled **React SPA + Express JSON REST API** architecture deployed on **Vercel**:
 
-- **Models (`models/`)**: Mongoose schemas for `User`, `Post`, and `Thread` (nested comments/replies).
-- **Views (`views/`)**: Server-side rendered **EJS** templates styled with Bootstrap 5.3, Bootstrap Icons, and **Inter** typography.
-- **Routes (`routes/`) & Entry (`app.js`, `api/index.js`)**: Express routes for authentication, post CRUD, save/repost toggles, nested comment CRUD, and profile management.
-- **Middleware (`middleware/`)**: Cookie-based JWT verification (`checkForAuthenticationCookie`) and route protection (`requireAuth`) with safe post-login/register redirects.
-- **Serverless Readiness**: `api/index.js` exports the Express app for Vercel, `vercel.json` bundles `views/**` and rewrites traffic, `ensureDbConnected()` caches the MongoDB connection promise to avoid cold-start race conditions, and Multer automatically falls back to `os.tmpdir()` when running on Vercel.
+- **Frontend (`client/`)**: React.js (Vite) + React Router SPA styled with Bootstrap 5.3, Bootstrap Icons, and **Inter** typography, with `AuthContext` and `ThemeContext` (Light white / Dark theme persisted in `localStorage`).
+- **Backend API (`routes/api.js`, `app.js`, `api/index.js`)**: Express RESTful API returning JSON for auth, posts, save/repost toggles, nested comment CRUD, and profile management.
+- **Database (`models/`)**: MongoDB Atlas with Mongoose ODM (`User`, `Post`, and `Thread` schemas).
+- **Middleware (`middleware/authentication.js`)**: Cookie-based JWT verification (`checkForAuthenticationCookie`) and route protection (`requireAuth`, returning `401` JSON for `/api/*`).
+- **Vercel Deployment (`vercel.json`)**: Uses `"framework": null` to build the Vite frontend into `dist/` (served from Vercel's CDN) while routing `/api/*`, `/uploads/*`, and `/profilePics/*` to the Express serverless handler (`api/index.js`) with SPA fallback to `/index.html`.
+- **Serverless Resilience**: `ensureDbConnected()` caches the MongoDB connection promise to avoid cold-start race conditions, and Multer automatically falls back to `os.tmpdir()` on Vercel.
 
 ---
 
@@ -29,11 +30,11 @@ The application follows the **Model-View-Controller (MVC)** architectural patter
 
 ### Access Control & Authentication
 - **Public Reading**: Guests can browse the dashboard (`/`), filter by category, open any post (`/post/:id`), and read the full discussion without logging in.
-- **Protected Actions**: Creating/editing/deleting posts, commenting, replying, editing/deleting comments, saving, reposting, and accessing `/profile` require authentication via `requireAuth` (returning `401` JSON for non-HTML API requests and redirecting browser users to Sign In with a safe `redirect` back to where they came from).
+- **Protected Actions**: Creating/editing/deleting posts, commenting, replying, editing/deleting comments, saving, reposting, and accessing `/profile` require authentication (both client-side via `ProtectedRoute` and server-side via `requireAuth`), preserving safe post-login/register redirects.
 - **Secure Cookies**: JWT tokens stored in `httpOnly`, `sameSite: "lax"` cookies (`secure` enabled on Vercel HTTPS).
 - **Ownership Checks**: Users can only edit or delete their own posts, comments, replies, and account.
 - **Streamlined Sign Up**: Collects **Full Name**, **Nickname (username)**, **Gender** (`Male`, `Female`, `Other`), **Email**, and **Password** with server-side validation and duplicate-email handling.
-- **Fast DB Error Handling**: Fail-fast `503` feedback on sign-in/sign-up if MongoDB is disconnected instead of hanging or showing misleading password errors.
+- **Fast DB Error Handling**: Fail-fast `503` JSON feedback on sign-in/sign-up if MongoDB is disconnected.
 
 ### Navigation & Dashboard
 - **Minimal Navbar**:
@@ -41,12 +42,12 @@ The application follows the **Model-View-Controller (MVC)** architectural patter
   - *Logged in*: `Add Post` | `Profile` *(single profile hub — Logout lives inside Profile)*
 - **Dashboard Home Section**: Dedicated **Home** header, **Category** filter dropdown, and animated **Reload** icon button.
 - **17 Categories**: `Reviews`, `News`, `Guides`, `Stories`, `AI & Tech`, `Discovery`, `Space`, `Biology`, `Chemistry`, `Mathematics`, `Geography`, `Environment`, `Weather`, `Vehicles`, `Languages`, `Animals`, and `Trees` *(plus `All` on the filter; legacy `Other` removed)*.
-- **Post Cards**: Show cover image, author avatar/name/`@nickname`, category badge, **Discussion (`N`)** preview with the latest 2 comments, **Open**, **Discussion**, **Save**, and **Repost** icon buttons.
+- **Post Cards**: Cover image, author avatar/name/`@nickname`, category badge, **Discussion (`N`)** preview with the latest 2 comments, **Open**, **Discussion**, **Save**, and **Repost** icon buttons.
 
 ### Discussions & Comments
 - **Public Threads**: Every user can see who wrote each post and read all comments and nested replies with timestamps.
 - **Participate When Logged In**: Any signed-in user can comment or reply on any post; guests see **Sign In** and **Register** buttons that return them straight to the post.
-- **Inline Edit & Delete Icons**: Authors can edit (inline editor) or delete their own comments and replies both on the post page and from their Profile.
+- **Inline Edit & Delete Icons**: Authors can edit or delete their own comments and replies both on the post page and from their Profile.
 
 ### Profile Hub (`/profile`)
 - **User Information**: Profile picture with **Add/Change** and **Remove** options (JPG/JPEG/PNG/WEBP, max 5 MB), **Name** and **Username** with inline **edit icons**, **Email**, **Gender**, **Logout**, and **Delete Profile**.
@@ -59,19 +60,45 @@ The application follows the **Model-View-Controller (MVC)** architectural patter
 ### UI, Theme & AI
 - **Light (White) & Dark Themes**: Clean `#ffffff` light theme and `#121212` / `#1e1e1e` dark theme synced with Bootstrap's `data-bs-theme` and persisted in `localStorage`.
 - **Modern Typography**: Global **`Inter`** font stack with system-UI fallbacks and Bootstrap Icons across all views.
-- **AI Summarization**: Optional post summarization via the **Hugging Face Inference API** (`facebook/bart-large-cnn`) with graceful fallback when offline or unconfigured.
+- **AI Summarization**: Optional post summarization via the **Hugging Face Inference API** (`facebook/bart-large-cnn`) with graceful fallback when unconfigured.
+
+---
+
+## REST API Endpoints
+
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/auth/me` | Optional | Get current authenticated user |
+| `POST` | `/api/auth/signin` | Public | Sign in and set `httpOnly` JWT cookie |
+| `POST` | `/api/auth/signup` | Public | Register user and set `httpOnly` JWT cookie |
+| `POST` | `/api/auth/logout` | Public | Clear auth cookie |
+| `GET` | `/api/posts?category=...` | Public | List posts with author, comment count & preview |
+| `GET` | `/api/posts/:id` | Public | Get post, nested threads & optional AI summary |
+| `POST` | `/api/posts` | Required | Create post (`multipart/form-data`) |
+| `PUT` | `/api/posts/:id` | Owner | Update post |
+| `DELETE` | `/api/posts/:id` | Owner | Delete post, child threads & saved/repost refs |
+| `POST` | `/api/posts/:id/save` | Required | Toggle save/unsave |
+| `POST` | `/api/posts/:id/repost` | Required | Toggle repost/unrepost |
+| `POST` | `/api/posts/:id/comments` | Required | Add comment or nested reply |
+| `PUT` | `/api/comments/:commentId` | Owner | Edit comment or reply |
+| `DELETE` | `/api/comments/:commentId` | Owner | Delete comment (and child replies) |
+| `GET` | `/api/profile` | Required | Fetch user info, posts, saved, reposted & comments |
+| `PATCH` | `/api/profile` | Required | Update Name and/or Username |
+| `POST` | `/api/profile/avatar` | Required | Upload/change profile picture |
+| `DELETE` | `/api/profile/avatar` | Required | Remove custom avatar & reset to default |
+| `DELETE` | `/api/profile` | Required | Permanently delete account |
 
 ---
 
 ## Tech Stack
 
-- **Frontend**: EJS, HTML5, CSS3, Bootstrap 5.3, Bootstrap Icons, Google Fonts (`Inter`)
-- **Backend**: Node.js, Express.js
-- **Database**: MongoDB with Mongoose ODM
+- **Frontend**: React.js, Vite, React Router DOM, Bootstrap 5.3, Bootstrap Icons, Google Fonts (`Inter`)
+- **Backend**: Node.js, Express.js, RESTful APIs
+- **Database**: MongoDB Atlas with Mongoose ODM
 - **Authentication**: JSON Web Tokens (`jsonwebtoken`) & Node.js `crypto` HMAC-SHA256 salted password hashing
 - **File Uploads**: Multer (local `public/` in dev, `os.tmpdir()` on Vercel)
 - **AI Summarization**: Axios + Hugging Face Inference API
-- **Deployment**: Vercel (Serverless Functions + GitHub auto-deploy)
+- **Deployment**: Vercel (Static CDN + Serverless Functions + GitHub auto-deploy)
 
 ---
 
@@ -79,7 +106,7 @@ The application follows the **Model-View-Controller (MVC)** architectural patter
 
 TechNexus uses **MongoDB** with three collections:
 
-- **`users`**: `fullName`, `nickname`, `gender` (`Male` | `Female` | `Other`), `email` (unique), `salt`, `password` (hashed), `profileImageURL`, `role`, `savedPosts` (refs to `post`), `repostedPosts` (refs to `post`), timestamps.
+- **`users`**: `fullName`, `nickname`, `gender` (`Male` | `Female` | `Other`), `email` (unique), `salt`, `password` (hashed), `profileImageURL` (default: `/images/download.jpeg`), `role`, `savedPosts` (refs to `post`), `repostedPosts` (refs to `post`), timestamps.
 - **`posts`**: `title`, `body`, `category` (default: `reviews`), `imageURL`, `postImage[]`, `createdBy` (ref to `user`), timestamps.
 - **`threads`**: `content`, `postId` (ref to `post`), `createdBy` (ref to `user`), `parentThreadId` (null for top-level comments, ref to `thread` for replies), timestamps.
 
@@ -90,34 +117,30 @@ TechNexus uses **MongoDB** with three collections:
 ```text
 TechNexus/
 ├── api/
-│   └── index.js              # Vercel serverless handler exporting Express app
+│   └── index.js                # Vercel serverless handler exporting Express app
+├── client/                     # React.js + Vite frontend SPA
+│   ├── public/images/          # Static images served via CDN
+│   ├── src/
+│   │   ├── components/         # Navbar, PostCard, ProtectedRoute, Avatar
+│   │   ├── context/            # AuthContext, ThemeContext
+│   │   ├── pages/              # Home, Post, AddPost, EditPost, Profile, SignIn, SignUp
+│   │   ├── api.js              # Fetch helper with credentials
+│   │   ├── constants.js        # Shared categories & default avatar
+│   │   ├── App.jsx             # Router & providers
+│   │   ├── index.css           # Light/Dark themes & Inter typography
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js          # Dev proxy to :8000 & build -> ../dist
 ├── middleware/
-│   └── authentication.js     # JWT cookie parser & requireAuth middleware
-├── models/
-│   ├── post.js               # Post schema
-│   ├── thread.js             # Comment & reply schema
-│   └── user.js               # User schema (with savedPosts & repostedPosts)
-├── public/
-│   ├── css/                  # theme.css (Light/Dark + Inter) & profile.css
-│   └── images/               # Static/default images
+│   └── authentication.js       # JWT cookie parser & requireAuth middleware
+├── models/                     # Mongoose schemas (user, post, thread)
 ├── routes/
-│   ├── post.js               # Post CRUD, save/repost, comment/reply CRUD
-│   └── user.js               # Sign up, sign in, logout & safe redirects
-├── services/
-│   ├── authentication.js     # JWT sign & verify
-│   └── multerConfig.js       # Post image upload config
-├── views/
-│   ├── partials/             # head, nav, nav2, forms, themeScript, trending
-│   ├── addPost.ejs
-│   ├── editPost.ejs
-│   ├── home.ejs
-│   ├── post.ejs
-│   ├── profile.ejs
-│   ├── signin.ejs
-│   └── signup.ejs
-├── app.js                    # Express app, DB connection cache & profile routes
+│   └── api.js                  # Express JSON REST API (/api/*)
+├── services/                   # JWT auth & Multer config
+├── app.js                      # Express app, DB connection cache & SPA fallback
 ├── package.json
-└── vercel.json               # Vercel functions & rewrite configuration
+└── vercel.json                 # Vercel static dist + serverless API config
 ```
 
 ---
@@ -129,36 +152,40 @@ TechNexus/
 - MongoDB running locally **or** a MongoDB Atlas connection string
 - Hugging Face API token *(optional, for AI post summaries)*
 
-### Installation
-1. Clone the repository:
+### Installation & Run
+1. Clone the repository and install both backend & frontend dependencies:
    ```bash
    git clone https://github.com/Akash-Deshmane/TechNexus.git
-   ```
-2. Install dependencies:
-   ```bash
    cd TechNexus
    npm install
+   npm --prefix client install
    ```
-3. Create a `.env` file in the root directory:
+2. Create a `.env` file in the root directory:
    ```env
    dbPass=mongodb://127.0.0.1:27017/technexus
    JWT_SECRET=replace_with_a_strong_secret
    HF_API_TOKEN=your_hugging_face_api_token
    ```
-4. Start the development server:
+3. Start development servers in two terminals:
    ```bash
+   # Terminal 1: Express API on http://localhost:8000
    npm run dev
+
+   # Terminal 2: React (Vite) dev server on http://localhost:5173
+   npm run client
    ```
-5. Open `http://localhost:8000` in your browser.
+4. Or build and run production locally on a single port (`http://localhost:8000`):
+   ```bash
+   npm run build
+   npm start
+   ```
 
 ---
 
 ## Deployment on Vercel
 
-This repository is pre-configured for Vercel via `vercel.json` and `api/index.js`.
-
 1. **Create a Cloud Database**: Set up a free cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas), create a DB user, and allow `0.0.0.0/0` under **Network Access**.
-2. **Import into Vercel**: Connect `Akash-Deshmane/TechNexus` on [vercel.com](https://vercel.com) (every push to `main` auto-deploys).
+2. **Import into Vercel**: Connect `Akash-Deshmane/TechNexus` on [vercel.com](https://vercel.com) — `vercel.json` handles install, Vite build, `dist/` output, and `/api/*` routing automatically.
 3. **Configure Environment Variables** (*Settings → Environment Variables*):
 
 | Variable | Required | Description |
@@ -167,9 +194,9 @@ This repository is pre-configured for Vercel via `vercel.json` and `api/index.js
 | `JWT_SECRET` | Recommended | Secret key used to sign JWT auth cookies |
 | `HF_API_TOKEN` | Optional | Hugging Face token for automatic post summaries |
 
-4. **Redeploy** after adding or updating environment variables so the live deployment picks them up.
+4. **Redeploy** after adding or updating environment variables.
 
-> **Note on Production Uploads:** Vercel's serverless filesystem (`/tmp`) is ephemeral and request payloads are capped at **4.5 MB**. For permanent image storage in production, migrate uploads to a cloud provider such as **Cloudinary**, **Vercel Blob**, or **AWS S3**.
+> **Note on Production Uploads:** Vercel's serverless filesystem (`/tmp`) is ephemeral and request payloads are capped at **4.5 MB**. For permanent image storage in production, migrate uploads to **Cloudinary**, **Vercel Blob**, or **AWS S3**.
 
 ---
 
